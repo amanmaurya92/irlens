@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { CodeEditor } from "./components/CodeEditor";
 import { Header } from "./components/Header";
+import { LandingPage } from "./components/landing/LandingPage";
 import { OutputPane } from "./components/OutputPane";
 import { PassStatsPanel } from "./components/PassStatsPanel";
 import { PresetPicker } from "./components/PresetPicker";
@@ -17,6 +19,7 @@ import type {
 } from "./types";
 
 interface HashState {
+  hasPlaygroundHash: boolean;
   source?: string;
   language?: Language;
   optLevel?: OptLevel;
@@ -28,11 +31,14 @@ interface HashState {
 function readHashState(): HashState {
   try {
     const hash = window.location.hash.replace(/^#/, "");
-    if (!hash) return {};
+    if (!hash) return { hasPlaygroundHash: false };
+    if (hash === "playground") return { hasPlaygroundHash: true };
     const params = new URLSearchParams(hash);
     const encoded = params.get("code");
     const decoded = encoded ? decodeURIComponent(escape(atob(encoded))) : undefined;
+    const hasPlaygroundHash = Boolean(encoded || params.get("view") === "playground");
     return {
+      hasPlaygroundHash,
       source: decoded,
       language: (params.get("lang") as Language) || undefined,
       optLevel: (params.get("opt") as OptLevel) || undefined,
@@ -41,13 +47,17 @@ function readHashState(): HashState {
       tab: (params.get("tab") as OutputTab) || undefined,
     };
   } catch {
-    return {};
+    return { hasPlaygroundHash: false };
   }
 }
 
 export default function App() {
   const initialHash = useMemo(() => readHashState(), []);
   const defaultPreset = PRESETS[0];
+
+  const [view, setView] = useState<"landing" | "playground">(
+    initialHash.hasPlaygroundHash ? "playground" : "landing"
+  );
 
   const [source, setSource] = useState<string>(initialHash.source ?? defaultPreset.source);
   const [language, setLanguage] = useState<Language>(initialHash.language ?? defaultPreset.language);
@@ -68,7 +78,6 @@ export default function App() {
 
   const activePreset = useMemo(() => findMatchingPreset(source) ?? null, [source]);
 
-  // Reverse lookup tables for bidirectional !dbg / .loc hover highlights
   const reverseIrMap = useMemo(() => {
     const rev = new Map<number, number>();
     if (!result) return rev;
@@ -134,7 +143,6 @@ export default function App() {
     [source, language, optLevel, target, simpleOptEnabled, debugMapEnabled, mode]
   );
 
-  // Detect live backend once on mount
   useEffect(() => {
     let active = true;
     probeLiveBackend().then((probe) => {
@@ -151,13 +159,46 @@ export default function App() {
     };
   }, []);
 
-  // Auto-compile when settings or preset change (debounced for live typing)
+  // Only auto-compile while inside Playground view
   useEffect(() => {
+    if (view !== "playground") return;
     const timer = window.setTimeout(() => {
       void runCompile(mode);
-    }, 120);
+    }, 100);
     return () => window.clearTimeout(timer);
-  }, [source, language, optLevel, target, simpleOptEnabled, debugMapEnabled, mode, runCompile]);
+  }, [view, source, language, optLevel, target, simpleOptEnabled, debugMapEnabled, mode, runCompile]);
+
+  // Ctrl+Enter / Cmd+Enter quick compile shortcut inside Playground
+  useEffect(() => {
+    if (view !== "playground") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        void runCompile(mode);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [view, mode, runCompile]);
+
+  const handleOpenPlayground = (presetId?: string) => {
+    if (presetId) {
+      const targetPreset = PRESETS.find((p) => p.id === presetId);
+      if (targetPreset) {
+        setSource(targetPreset.source);
+        setLanguage(targetPreset.language);
+      }
+    }
+    setError(null);
+    setView("playground");
+    window.scrollTo({ top: 0 });
+  };
+
+  const handleBackHome = () => {
+    setView("landing");
+    window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo({ top: 0 });
+  };
 
   const handleSelectPreset = (preset: PresetDefinition) => {
     setSource(preset.source);
@@ -168,6 +209,7 @@ export default function App() {
   const handleShare = async () => {
     const encoded = btoa(unescape(encodeURIComponent(source)));
     const params = new URLSearchParams({
+      view: "playground",
       lang: language,
       opt: optLevel,
       target,
@@ -187,79 +229,98 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-surface-950 text-slate-100">
-      <Header
-        language={language}
-        onLanguageChange={setLanguage}
-        optLevel={optLevel}
-        onOptLevelChange={setOptLevel}
-        target={target}
-        onTargetChange={setTarget}
-        simpleOptEnabled={simpleOptEnabled}
-        onToggleSimpleOpt={() => setSimpleOptEnabled((v) => !v)}
-        debugMapEnabled={debugMapEnabled}
-        onToggleDebugMap={() => setDebugMapEnabled((v) => !v)}
-        isCompiling={isCompiling}
-        onRun={() => void runCompile(mode)}
-        onShare={() => void handleShare()}
-        copiedLink={copiedLink}
-        mode={mode}
-        compilerVersion={compilerVersion}
-      />
-
-      <PresetPicker
-        presets={PRESETS}
-        activeId={activePreset?.id ?? null}
-        onSelect={handleSelectPreset}
-      />
-
-      {/* Split Workspace */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
-        {/* Left: Source Editor */}
-        <section className="flex min-h-0 flex-col border-b border-surface-700 lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-surface-700 bg-surface-900 px-3 py-1.5 text-xs">
-            <span className="font-mono text-slate-300">
-              input.{language === "cpp" ? "cpp" : "c"}
-            </span>
-            <span className="text-[11px] text-slate-500">
-              {debugMapEnabled
-                ? "Hover any line to highlight mapped IR & ASM"
-                : "Line mapping paused"}
-            </span>
-          </div>
-          <div className="min-h-0 flex-1">
-            <CodeEditor
-              value={source}
-              language={language === "cpp" ? "cpp" : "c"}
-              onChange={setSource}
-              highlightedLines={highlightedSourceLines}
-              highlightClassName="irlens-highlight-source"
-              onHoverLine={setHoveredSourceLine}
-            />
-          </div>
-        </section>
-
-        {/* Right: Compiler Stage Output */}
-        <section className="flex min-h-0 flex-col">
-          <OutputPane
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            result={result}
+    <AnimatePresence mode="wait">
+      {view === "landing" ? (
+        <motion.div
+          key="landing-view"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.25 }}
+        >
+          <LandingPage onOpenPlayground={handleOpenPlayground} />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="playground-view"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          className="flex h-screen flex-col overflow-hidden bg-surface-950 text-slate-100"
+        >
+          <Header
+            onBackHome={handleBackHome}
+            language={language}
+            onLanguageChange={setLanguage}
             optLevel={optLevel}
+            onOptLevelChange={setOptLevel}
+            target={target}
+            onTargetChange={setTarget}
             simpleOptEnabled={simpleOptEnabled}
-            highlightedIrLines={highlightedIrLines}
-            highlightedAsmLines={highlightedAsmLines}
-            onHoverIrLine={(line) =>
-              setHoveredSourceLine(line ? (reverseIrMap.get(line) ?? null) : null)
-            }
-            onHoverAsmLine={(line) =>
-              setHoveredSourceLine(line ? (reverseAsmMap.get(line) ?? null) : null)
-            }
+            onToggleSimpleOpt={() => setSimpleOptEnabled((v) => !v)}
+            debugMapEnabled={debugMapEnabled}
+            onToggleDebugMap={() => setDebugMapEnabled((v) => !v)}
+            isCompiling={isCompiling}
+            onRun={() => void runCompile(mode)}
+            onShare={() => void handleShare()}
+            copiedLink={copiedLink}
+            mode={mode}
+            compilerVersion={compilerVersion}
           />
-        </section>
-      </main>
 
-      <PassStatsPanel result={result} error={error} />
-    </div>
+          <PresetPicker
+            presets={PRESETS}
+            activeId={activePreset?.id ?? null}
+            onSelect={handleSelectPreset}
+          />
+
+          <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
+            <section className="flex min-h-0 flex-col border-b border-white/[0.08] lg:border-b-0 lg:border-r">
+              <div className="flex items-center justify-between border-b border-white/[0.08] bg-surface-900/90 px-3 py-1.5 text-xs">
+                <span className="font-mono text-slate-300">
+                  input.{language === "cpp" ? "cpp" : "c"}
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  {debugMapEnabled
+                    ? "Hover any line to highlight mapped IR & ASM · Ctrl+Enter to compile"
+                    : "Line mapping paused"}
+                </span>
+              </div>
+              <div className="min-h-0 flex-1">
+                <CodeEditor
+                  value={source}
+                  language={language === "cpp" ? "cpp" : "c"}
+                  onChange={setSource}
+                  highlightedLines={highlightedSourceLines}
+                  highlightClassName="irlens-highlight-source"
+                  onHoverLine={setHoveredSourceLine}
+                />
+              </div>
+            </section>
+
+            <section className="flex min-h-0 flex-col">
+              <OutputPane
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                result={result}
+                optLevel={optLevel}
+                simpleOptEnabled={simpleOptEnabled}
+                highlightedIrLines={highlightedIrLines}
+                highlightedAsmLines={highlightedAsmLines}
+                onHoverIrLine={(line) =>
+                  setHoveredSourceLine(line ? (reverseIrMap.get(line) ?? null) : null)
+                }
+                onHoverAsmLine={(line) =>
+                  setHoveredSourceLine(line ? (reverseAsmMap.get(line) ?? null) : null)
+                }
+              />
+            </section>
+          </main>
+
+          <PassStatsPanel result={result} error={error} />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

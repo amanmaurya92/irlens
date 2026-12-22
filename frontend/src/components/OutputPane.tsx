@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import {
   FileCode2,
   Cpu,
@@ -58,7 +59,7 @@ export function OutputPane({
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface-950">
       {/* Tab Bar */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-surface-700 bg-surface-900 px-2 pt-1.5">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-white/[0.08] bg-surface-900/90 px-2 pt-1.5 backdrop-blur">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -66,18 +67,23 @@ export function OutputPane({
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-3 py-1.5 text-xs font-medium transition ${
-                active
-                  ? "border-cyan-400 bg-surface-950 text-cyan-300"
-                  : "border-transparent text-slate-400 hover:bg-surface-850 hover:text-slate-200"
+              className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-t-md px-3 py-2 text-xs font-medium transition ${
+                active ? "text-cyan-300" : "text-slate-400 hover:text-slate-200"
               }`}
             >
               {tab.icon}
               {tab.label}
               {tab.badge && (
-                <span className="rounded bg-surface-700 px-1.5 py-0.2 font-mono text-[9px] text-cyan-300">
+                <span className="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[9px] text-cyan-300">
                   {tab.badge}
                 </span>
+              )}
+              {active && (
+                <motion.span
+                  layoutId="ide-output-tab-underline"
+                  className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400"
+                  transition={{ type: "spring", stiffness: 460, damping: 32 }}
+                />
               )}
             </button>
           );
@@ -117,15 +123,15 @@ export function OutputPane({
           />
         ) : activeTab === "cir" ? (
           <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between border-b border-surface-700 bg-surface-900/70 px-3 py-1.5 text-[11px] text-slate-400">
+            <div className="flex items-center justify-between border-b border-white/[0.08] bg-surface-900/70 px-3 py-1.5 text-[11px] text-slate-400">
               <span>
-                Pipeline: <span className="font-mono text-cyan-300">Source → ClangIR → LLVM IR → Assembly</span>
+                Pipeline: <span className="font-mono text-fuchsia-300">Source → ClangIR → LLVM IR → Assembly</span>
               </span>
-              <span className="rounded bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+              <span className="rounded bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[10px] text-fuchsia-300 ring-1 ring-fuchsia-500/25">
                 {result.outputs.clangIrMode === "native"
                   ? "Native clang -fclangir"
                   : result.outputs.clangIrMode === "illustrative"
-                    ? "Illustrative CIR dialect (enable -fclangir backend for live)"
+                    ? "Illustrative CIR dialect"
                     : "Unavailable"}
               </span>
             </div>
@@ -145,7 +151,7 @@ export function OutputPane({
         ) : (
           <div className="h-full overflow-auto p-4">
             {result.diagnostics.length === 0 ? (
-              <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-xs text-emerald-300">
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-xs text-emerald-300">
                 Clean compile — 0 errors, 0 warnings with <code className="font-mono">-Wall -Wextra</code>.
               </div>
             ) : (
@@ -153,7 +159,7 @@ export function OutputPane({
                 {result.diagnostics.map((d, idx) => (
                   <li
                     key={idx}
-                    className={`rounded-lg border px-3 py-2 font-mono text-xs ${
+                    className={`rounded-xl border px-3 py-2 font-mono text-xs ${
                       d.severity === "error"
                         ? "border-rose-500/30 bg-rose-500/10 text-rose-200"
                         : "border-amber-500/30 bg-amber-500/10 text-amber-200"

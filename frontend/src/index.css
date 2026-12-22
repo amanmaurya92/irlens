@@ -3,12 +3,71 @@
 @tailwind utilities;
 
 @layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
-    overflow: hidden;
+  html {
+    scroll-behavior: smooth;
+    background-color: #05070b;
   }
+
+  body {
+    background-color: #05070b;
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+}
+
+/* Subtle engineering dot-grid background */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.bg-line-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Glass card sheen */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(15, 21, 34, 0.78) 0%, rgba(8, 11, 18, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+    0 24px 60px -16px rgba(0, 0, 0, 0.65);
+}
+
+.gradient-text {
+  background: linear-gradient(110deg, #f8fafc 12%, #67e8f9 48%, #34d399 84%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Gradient hairline spotlight */
+.card-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 0%),
+    rgba(34, 211, 238, 0.12),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.card-glow:hover::before {
+  opacity: 1;
 }
 
 /* Custom Monaco line-mapping highlight decorations */
@@ -34,11 +93,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0f17;
+  background: #05070b;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #243044;
+  background: #1f2b40;
   border-radius: 4px;
 }
 
