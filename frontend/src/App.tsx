@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CodeEditor } from "./components/CodeEditor";
+import { CustomCursor } from "./components/CustomCursor";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/landing/LandingPage";
 import { OutputPane } from "./components/OutputPane";
@@ -54,6 +55,32 @@ function readHashState(): HashState {
 export default function App() {
   const initialHash = useMemo(() => readHashState(), []);
   const defaultPreset = PRESETS[0];
+
+  // Bright theme is DEFAULT; user can toggle dark mode anytime
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try {
+      const saved = localStorage.getItem("irlens-theme");
+      return saved === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    try {
+      localStorage.setItem("irlens-theme", theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
 
   const [view, setView] = useState<"landing" | "playground">(
     initialHash.hasPlaygroundHash ? "playground" : "landing"
@@ -159,7 +186,6 @@ export default function App() {
     };
   }, []);
 
-  // Only auto-compile while inside Playground view
   useEffect(() => {
     if (view !== "playground") return;
     const timer = window.setTimeout(() => {
@@ -168,7 +194,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [view, source, language, optLevel, target, simpleOptEnabled, debugMapEnabled, mode, runCompile]);
 
-  // Ctrl+Enter / Cmd+Enter quick compile shortcut inside Playground
   useEffect(() => {
     if (view !== "playground") return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -229,98 +254,109 @@ export default function App() {
   };
 
   return (
-    <AnimatePresence mode="wait">
-      {view === "landing" ? (
-        <motion.div
-          key="landing-view"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-        >
-          <LandingPage onOpenPlayground={handleOpenPlayground} />
-        </motion.div>
-      ) : (
-        <motion.div
-          key="playground-view"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-          className="flex h-screen flex-col overflow-hidden bg-surface-950 text-slate-100"
-        >
-          <Header
-            onBackHome={handleBackHome}
-            language={language}
-            onLanguageChange={setLanguage}
-            optLevel={optLevel}
-            onOptLevelChange={setOptLevel}
-            target={target}
-            onTargetChange={setTarget}
-            simpleOptEnabled={simpleOptEnabled}
-            onToggleSimpleOpt={() => setSimpleOptEnabled((v) => !v)}
-            debugMapEnabled={debugMapEnabled}
-            onToggleDebugMap={() => setDebugMapEnabled((v) => !v)}
-            isCompiling={isCompiling}
-            onRun={() => void runCompile(mode)}
-            onShare={() => void handleShare()}
-            copiedLink={copiedLink}
-            mode={mode}
-            compilerVersion={compilerVersion}
-          />
+    <>
+      <CustomCursor />
+      <AnimatePresence mode="wait">
+        {view === "landing" ? (
+          <motion.div
+            key="landing-view"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22 }}
+          >
+            <LandingPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenPlayground={handleOpenPlayground}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="playground-view"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="flex h-screen flex-col overflow-hidden bg-[#f6f6f3] text-[#111318] dark:bg-[#090b0f] dark:text-slate-100"
+          >
+            <Header
+              onBackHome={handleBackHome}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              language={language}
+              onLanguageChange={setLanguage}
+              optLevel={optLevel}
+              onOptLevelChange={setOptLevel}
+              target={target}
+              onTargetChange={setTarget}
+              simpleOptEnabled={simpleOptEnabled}
+              onToggleSimpleOpt={() => setSimpleOptEnabled((v) => !v)}
+              debugMapEnabled={debugMapEnabled}
+              onToggleDebugMap={() => setDebugMapEnabled((v) => !v)}
+              isCompiling={isCompiling}
+              onRun={() => void runCompile(mode)}
+              onShare={() => void handleShare()}
+              copiedLink={copiedLink}
+              mode={mode}
+              compilerVersion={compilerVersion}
+            />
 
-          <PresetPicker
-            presets={PRESETS}
-            activeId={activePreset?.id ?? null}
-            onSelect={handleSelectPreset}
-          />
+            <PresetPicker
+              presets={PRESETS}
+              activeId={activePreset?.id ?? null}
+              onSelect={handleSelectPreset}
+            />
 
-          <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
-            <section className="flex min-h-0 flex-col border-b border-white/[0.08] lg:border-b-0 lg:border-r">
-              <div className="flex items-center justify-between border-b border-white/[0.08] bg-surface-900/90 px-3 py-1.5 text-xs">
-                <span className="font-mono text-slate-300">
-                  input.{language === "cpp" ? "cpp" : "c"}
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  {debugMapEnabled
-                    ? "Hover any line to highlight mapped IR & ASM · Ctrl+Enter to compile"
-                    : "Line mapping paused"}
-                </span>
-              </div>
-              <div className="min-h-0 flex-1">
-                <CodeEditor
-                  value={source}
-                  language={language === "cpp" ? "cpp" : "c"}
-                  onChange={setSource}
-                  highlightedLines={highlightedSourceLines}
-                  highlightClassName="irlens-highlight-source"
-                  onHoverLine={setHoveredSourceLine}
+            <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
+              <section className="flex min-h-0 flex-col border-b border-[#d4d4cd] dark:border-[#262e3d] lg:border-b-0 lg:border-r">
+                <div className="flex items-center justify-between border-b border-[#d4d4cd] bg-[#f6f6f3] px-3 py-1.5 text-xs dark:border-[#262e3d] dark:bg-[#0f1218]">
+                  <span className="font-mono text-[#111318] dark:text-slate-300">
+                    input.{language === "cpp" ? "cpp" : "c"}
+                  </span>
+                  <span className="text-[11px] text-neutral-500 dark:text-slate-500">
+                    {debugMapEnabled
+                      ? "Hover any line to highlight mapped IR & ASM · Ctrl+Enter to compile"
+                      : "Line mapping paused"}
+                  </span>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <CodeEditor
+                    value={source}
+                    language={language === "cpp" ? "cpp" : "c"}
+                    theme={theme}
+                    onChange={setSource}
+                    highlightedLines={highlightedSourceLines}
+                    highlightClassName="irlens-highlight-source"
+                    onHoverLine={setHoveredSourceLine}
+                  />
+                </div>
+              </section>
+
+              <section className="flex min-h-0 flex-col">
+                <OutputPane
+                  theme={theme}
+                  activeTab={activeTab}
+                  onTabChange={setActiveTab}
+                  result={result}
+                  optLevel={optLevel}
+                  simpleOptEnabled={simpleOptEnabled}
+                  highlightedIrLines={highlightedIrLines}
+                  highlightedAsmLines={highlightedAsmLines}
+                  onHoverIrLine={(line) =>
+                    setHoveredSourceLine(line ? (reverseIrMap.get(line) ?? null) : null)
+                  }
+                  onHoverAsmLine={(line) =>
+                    setHoveredSourceLine(line ? (reverseAsmMap.get(line) ?? null) : null)
+                  }
                 />
-              </div>
-            </section>
+              </section>
+            </main>
 
-            <section className="flex min-h-0 flex-col">
-              <OutputPane
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                result={result}
-                optLevel={optLevel}
-                simpleOptEnabled={simpleOptEnabled}
-                highlightedIrLines={highlightedIrLines}
-                highlightedAsmLines={highlightedAsmLines}
-                onHoverIrLine={(line) =>
-                  setHoveredSourceLine(line ? (reverseIrMap.get(line) ?? null) : null)
-                }
-                onHoverAsmLine={(line) =>
-                  setHoveredSourceLine(line ? (reverseAsmMap.get(line) ?? null) : null)
-                }
-              />
-            </section>
-          </main>
-
-          <PassStatsPanel result={result} error={error} />
-        </motion.div>
-      )}
-    </AnimatePresence>
+            <PassStatsPanel result={result} error={error} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

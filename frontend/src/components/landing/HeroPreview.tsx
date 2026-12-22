@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ArrowDownRight, Sparkles } from "lucide-react";
 import { presetBundle } from "../../services/demoEngine";
 
@@ -25,7 +25,19 @@ function trimAsmForPreview(asm: string): string {
     .filter((l) => {
       const t = l.trim();
       if (!t) return false;
-      if (t.startsWith(".file") || t.startsWith(".cfi_") || t.startsWith(".ident") || t.startsWith(".section") || t.startsWith(".addrsig") || t.startsWith(".p2align") || t.startsWith(".type") || t.startsWith(".size") || t.startsWith(".globl") || t.startsWith(".intel_syntax") || t.startsWith(".text")) {
+      if (
+        t.startsWith(".file") ||
+        t.startsWith(".cfi_") ||
+        t.startsWith(".ident") ||
+        t.startsWith(".section") ||
+        t.startsWith(".addrsig") ||
+        t.startsWith(".p2align") ||
+        t.startsWith(".type") ||
+        t.startsWith(".size") ||
+        t.startsWith(".globl") ||
+        t.startsWith(".intel_syntax") ||
+        t.startsWith(".text")
+      ) {
         return false;
       }
       if (t.startsWith("#DEBUG_VALUE") || t.startsWith("//DEBUG_VALUE") || t.startsWith("# kill:")) {
@@ -40,34 +52,49 @@ function trimAsmForPreview(asm: string): string {
 function colorizeLine(line: string, stage: HeroStage) {
   const t = line.trim();
   if (t.startsWith(";") || t.startsWith("//") || t.startsWith("#")) {
-    return "text-slate-500 italic";
+    return "text-neutral-400 italic dark:text-slate-500";
   }
   if (stage === "source") {
-    if (/\b(int|const|if|else|return|void)\b/.test(line)) return "text-cyan-200";
-    return "text-slate-200";
+    if (/\b(int|const|if|else|return|void)\b/.test(line)) {
+      return "text-[#0e7490] dark:text-cyan-300";
+    }
+    return "text-[#111318] dark:text-slate-200";
   }
   if (stage === "cir") {
-    if (t.includes("cir.func") || t.includes("cir.return")) return "text-emerald-300";
-    if (t.includes("cir.if") || t.includes("cir.scope")) return "text-violet-300";
-    return "text-cyan-100/90";
+    if (t.includes("cir.func") || t.includes("cir.return")) {
+      return "text-[#047857] dark:text-emerald-300";
+    }
+    if (t.includes("cir.if") || t.includes("cir.scope")) {
+      return "text-[#6d28d9] dark:text-violet-300";
+    }
+    return "text-[#0e7490] dark:text-cyan-100";
   }
   if (stage === "ir") {
-    if (t.startsWith("define ")) return "text-cyan-300 font-semibold";
-    if (t.endsWith(":")) return "text-amber-300 font-medium";
-    if (/\b(ret|br)\b/.test(t)) return "text-violet-300";
-    if (/\b(add|sub|mul|shl|icmp)\b/.test(t)) return "text-emerald-300";
-    return "text-slate-300";
+    if (t.startsWith("define ")) return "text-[#0e7490] font-semibold dark:text-cyan-300";
+    if (t.endsWith(":")) return "text-[#b45309] font-medium dark:text-amber-300";
+    if (/\b(ret|br)\b/.test(t)) return "text-[#6d28d9] dark:text-violet-300";
+    if (/\b(add|sub|mul|shl|icmp)\b/.test(t)) return "text-[#047857] dark:text-emerald-300";
+    return "text-[#1f2937] dark:text-slate-300";
   }
-  // asm
-  if (t.endsWith(":") && !t.startsWith(".loc")) return "text-amber-300 font-semibold";
-  if (t.startsWith(".loc")) return "text-slate-500";
-  if (/\b(ret|jmp|jle|jge|call)\b/.test(t)) return "text-violet-300";
-  return "text-emerald-200/95";
+  if (t.endsWith(":") && !t.startsWith(".loc")) {
+    return "text-[#b45309] font-semibold dark:text-amber-300";
+  }
+  if (t.startsWith(".loc")) return "text-neutral-400 dark:text-slate-500";
+  if (/\b(ret|jmp|jle|jge|call)\b/.test(t)) return "text-[#6d28d9] dark:text-violet-300";
+  return "text-[#047857] dark:text-emerald-300";
 }
 
 export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
   const [stage, setStage] = useState<HeroStage>("ir");
   const [opt, setOpt] = useState<"-O0" | "-O2">("-O2");
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: wrapperRef,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [24, -24]);
+  const scale = useTransform(scrollYProgress, [0, 0.45, 1], [0.97, 1, 0.99]);
 
   const preset = useMemo(
     () => presetBundle.presets.find((p) => p.id === HERO_PRESET_ID) ?? presetBundle.presets[0],
@@ -106,49 +133,42 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 28, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.7, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mx-auto mt-14 max-w-4xl"
-    >
-      {/* Ambient backlight behind window */}
-      <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-r from-cyan-500/20 via-emerald-500/15 to-violet-500/20 opacity-70 blur-3xl" />
-
-      <div className="glass-panel relative overflow-hidden rounded-2xl">
+    <div ref={wrapperRef} className="relative mx-auto mt-14 max-w-4xl">
+      <motion.div
+        style={{ y, scale }}
+        initial={{ opacity: 0, y: 28 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="flat-panel overflow-hidden shadow-[10px_10px_0px_0px_rgba(17,19,24,0.08)] dark:shadow-[10px_10px_0px_0px_rgba(34,211,238,0.12)]"
+      >
         {/* Top Window Chrome */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-surface-900/90 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4d4cd] bg-[#f6f6f3] px-4 py-3 dark:border-[#262e3d] dark:bg-[#151922]">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+              <span className="h-2.5 w-2.5 bg-[#111318] dark:bg-slate-400" />
+              <span className="h-2.5 w-2.5 border border-[#111318] dark:border-slate-400" />
+              <span className="h-2.5 w-2.5 border border-[#111318] dark:border-slate-400" />
             </div>
-            <span className="font-mono text-[11px] text-slate-400">
+            <span className="font-mono text-[11px] text-neutral-600 dark:text-slate-400">
               const_fold_dce.cpp · real clang 19.1.4 output
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             {/* Opt toggle */}
-            <div className="flex overflow-hidden rounded-lg border border-white/10 bg-surface-950/80 p-0.5 font-mono text-[11px]">
+            <div className="flex border border-[#d4d4cd] bg-white p-0.5 font-mono text-[11px] dark:border-[#262e3d] dark:bg-[#090b0f]">
               {(["-O0", "-O2"] as const).map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => setOpt(lvl)}
-                  className={`relative rounded-md px-2.5 py-1 transition ${
-                    opt === lvl ? "text-cyan-200" : "text-slate-400 hover:text-slate-200"
+                  className={`relative px-2.5 py-1 transition ${
+                    opt === lvl
+                      ? "bg-[#111318] text-white dark:bg-cyan-400 dark:text-[#090b0f]"
+                      : "text-neutral-600 hover:text-[#111318] dark:text-slate-400 dark:hover:text-white"
                   }`}
                 >
-                  {opt === lvl && (
-                    <motion.span
-                      layoutId="hero-opt-pill"
-                      className="absolute inset-0 rounded-md bg-cyan-500/20 ring-1 ring-cyan-400/30"
-                      transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                    />
-                  )}
-                  <span className="relative z-10">{lvl}</span>
+                  {lvl}
                 </button>
               ))}
             </div>
@@ -156,7 +176,7 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
             <button
               type="button"
               onClick={() => onLaunchPreset(preset.id)}
-              className="hidden items-center gap-1 rounded-lg bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-white/10 transition hover:bg-cyan-500/15 hover:text-cyan-200 hover:ring-cyan-400/30 sm:inline-flex"
+              className="hidden items-center gap-1 border border-[#111318] bg-white px-2.5 py-1 text-[11px] font-medium text-[#111318] transition hover:bg-[#111318] hover:text-white dark:border-white/20 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white dark:hover:text-[#090b0f] sm:inline-flex"
             >
               Inspect in IDE <ArrowRight className="h-3 w-3" />
             </button>
@@ -164,7 +184,7 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
         </div>
 
         {/* Stage Tabs */}
-        <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-white/[0.06] bg-surface-950/60 px-4 pt-2">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-[#d4d4cd] bg-white px-4 pt-1 dark:border-[#262e3d] dark:bg-[#0f1218]">
           <div className="flex items-center gap-1">
             {tabs.map((tab) => {
               const active = stage === tab.id;
@@ -174,14 +194,16 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
                   type="button"
                   onClick={() => setStage(tab.id)}
                   className={`relative shrink-0 px-3 py-2 font-mono text-xs font-medium transition ${
-                    active ? "text-cyan-300" : "text-slate-400 hover:text-slate-200"
+                    active
+                      ? "text-[#0e7490] dark:text-cyan-300"
+                      : "text-neutral-500 hover:text-[#111318] dark:text-slate-400 dark:hover:text-white"
                   }`}
                 >
                   {tab.label}
                   {active && (
                     <motion.span
                       layoutId="hero-stage-underline"
-                      className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0e7490] dark:bg-cyan-400"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     />
                   )}
@@ -190,12 +212,12 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
             })}
           </div>
 
-          <div className="hidden shrink-0 items-center gap-2 pb-2 font-mono text-[11px] sm:flex">
-            <span className="text-slate-500">{o0Count} insts</span>
-            <span className="text-slate-600">→</span>
-            <span className="font-semibold text-slate-100">{activeCount} insts</span>
+          <div className="hidden shrink-0 items-center gap-2 pb-1.5 font-mono text-[11px] sm:flex">
+            <span className="text-neutral-500 dark:text-slate-500">{o0Count} insts</span>
+            <span className="text-neutral-400">→</span>
+            <span className="font-semibold text-[#111318] dark:text-white">{activeCount} insts</span>
             {reduction > 0 && (
-              <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
+              <span className="inline-flex items-center border border-[#047857]/30 bg-[#047857]/10 px-2 py-0.5 text-[10px] font-semibold text-[#047857] dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <ArrowDownRight className="mr-0.5 h-3 w-3" />-{reduction}%
               </span>
             )}
@@ -203,22 +225,22 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
         </div>
 
         {/* Code Body */}
-        <div className="relative min-h-[290px] overflow-x-auto bg-[#060910] p-5 text-left font-mono text-[12.5px] leading-6">
+        <div className="relative min-h-[290px] overflow-x-auto bg-[#fafaf8] p-5 text-left font-mono text-[12.5px] leading-6 dark:bg-[#090b0f]">
           <AnimatePresence mode="wait">
             <motion.pre
               key={`${stage}-${opt}`}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.16 }}
               className="m-0"
             >
               {snippet.split("\n").map((line, i) => (
                 <div
                   key={i}
-                  className="group flex rounded px-2 transition-colors hover:bg-cyan-500/[0.08]"
+                  className="group flex px-2 transition-colors hover:bg-[#0e7490]/10 dark:hover:bg-cyan-500/10"
                 >
-                  <span className="mr-4 w-6 shrink-0 select-none text-right text-slate-600 group-hover:text-cyan-400/70">
+                  <span className="mr-4 w-6 shrink-0 select-none text-right text-neutral-400 group-hover:text-[#0e7490] dark:text-slate-600 dark:group-hover:text-cyan-400">
                     {i + 1}
                   </span>
                   <span className={colorizeLine(line, stage)}>{line || " "}</span>
@@ -229,14 +251,14 @@ export function HeroPreview({ onLaunchPreset }: HeroPreviewProps) {
         </div>
 
         {/* Bottom Telemetry Ribbon */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-surface-900/80 px-4 py-2 font-mono text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#d4d4cd] bg-[#f6f6f3] px-4 py-2 font-mono text-[11px] text-neutral-600 dark:border-[#262e3d] dark:bg-[#151922] dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3 text-cyan-400" />
-            Click tabs above to trace <strong className="text-slate-200">Source → CIR → IR → ASM</strong>
+            <Sparkles className="h-3 w-3 text-[#0e7490] dark:text-cyan-400" />
+            Click tabs above to trace <strong className="text-[#111318] dark:text-white">Source → CIR → IR → ASM</strong>
           </span>
-          <span className="text-emerald-300">SimpleOptPass active · 0.24 ms cached</span>
+          <span className="text-[#047857] dark:text-emerald-300">SimpleOptPass active · 0.24 ms cached</span>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }

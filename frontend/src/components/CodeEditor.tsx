@@ -5,6 +5,7 @@ import type { editor } from "monaco-editor";
 interface CodeEditorProps {
   value: string;
   language: string;
+  theme?: "light" | "dark";
   readOnly?: boolean;
   onChange?: (val: string) => void;
   highlightedLines?: number[];
@@ -15,6 +16,7 @@ interface CodeEditorProps {
 export function CodeEditor({
   value,
   language,
+  theme = "light",
   readOnly = false,
   onChange,
   highlightedLines = [],
@@ -63,7 +65,7 @@ export function CodeEditor({
     <Editor
       height="100%"
       language={language}
-      theme="vs-dark"
+      theme={theme === "dark" ? "vs-dark" : "vs"}
       value={value}
       onChange={(v) => onChange?.(v ?? "")}
       onMount={handleMount}

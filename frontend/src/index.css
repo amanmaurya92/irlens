@@ -5,102 +5,89 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #05070b;
+    background-color: #f6f6f3;
+  }
+
+  html.dark {
+    background-color: #090b0f;
   }
 
   body {
-    background-color: #05070b;
-    color: #f1f5f9;
     overflow-x: hidden;
   }
 }
 
-/* Subtle engineering dot-grid background */
-.bg-dot-grid {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 26px 26px;
-}
-
-.bg-line-grid {
+/* Architectural grid background (light default, dark toggle) */
+.bg-arch-grid {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgba(17, 19, 24, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 19, 24, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-/* Glass card sheen */
-.glass-panel {
-  background: linear-gradient(180deg, rgba(15, 21, 34, 0.78) 0%, rgba(8, 11, 18, 0.88) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.02) inset,
-    0 24px 60px -16px rgba(0, 0, 0, 0.65);
+.dark .bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-.gradient-text {
-  background: linear-gradient(110deg, #f8fafc 12%, #67e8f9 48%, #34d399 84%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Sharp flat panel utility (no gradients, no rounded corners) */
+.flat-panel {
+  background-color: #ffffff;
+  border: 1px solid #d4d4cd;
 }
 
-/* Gradient hairline spotlight */
-.card-glow {
-  position: relative;
-  overflow: hidden;
-}
-
-.card-glow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    420px circle at var(--mouse-x, 50%) var(--mouse-y, 0%),
-    rgba(34, 211, 238, 0.12),
-    transparent 60%
-  );
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  pointer-events: none;
-}
-
-.card-glow:hover::before {
-  opacity: 1;
+.dark .flat-panel {
+  background-color: #0f1218;
+  border: 1px solid #262e3d;
 }
 
 /* Custom Monaco line-mapping highlight decorations */
 .irlens-highlight-source {
+  background-color: rgba(14, 116, 144, 0.14) !important;
+  border-left: 3px solid #0e7490 !important;
+}
+
+.irlens-highlight-ir {
+  background-color: rgba(4, 120, 87, 0.14) !important;
+  border-left: 3px solid #047857 !important;
+}
+
+.irlens-highlight-asm {
+  background-color: rgba(109, 40, 217, 0.14) !important;
+  border-left: 3px solid #6d28d9 !important;
+}
+
+.dark .irlens-highlight-source {
   background-color: rgba(34, 211, 238, 0.14) !important;
   border-left: 3px solid #22d3ee !important;
 }
 
-.irlens-highlight-ir {
+.dark .irlens-highlight-ir {
   background-color: rgba(52, 211, 153, 0.14) !important;
   border-left: 3px solid #34d399 !important;
 }
 
-.irlens-highlight-asm {
+.dark .irlens-highlight-asm {
   background-color: rgba(167, 139, 250, 0.16) !important;
   border-left: 3px solid #a78bfa !important;
 }
 
-/* Sleek dark scrollbars */
+/* Clean sharp scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #05070b;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1f2b40;
-  border-radius: 4px;
+  background: #bdbdb4;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+.dark ::-webkit-scrollbar-thumb {
+  background: #2b3546;
 }

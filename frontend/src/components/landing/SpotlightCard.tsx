@@ -1,25 +1,26 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { motion } from "framer-motion";
 
 interface SpotlightCardProps {
   children: ReactNode;
   className?: string;
+  delay?: number;
 }
 
-export function SpotlightCard({ children, className = "" }: SpotlightCardProps) {
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    e.currentTarget.style.setProperty("--mouse-x", `${x}%`);
-    e.currentTarget.style.setProperty("--mouse-y", `${y}%`);
-  };
-
+/**
+ * Sharp, flat architectural card with scroll-triggered reveal
+ * and crisp hover border shift (no rounded corners, no gradients).
+ */
+export function SpotlightCard({ children, className = "", delay = 0 }: SpotlightCardProps) {
   return (
-    <div
-      onMouseMove={handleMouseMove}
-      className={`card-glow rounded-2xl border border-white/[0.08] bg-surface-900/70 backdrop-blur-xl transition-colors duration-300 hover:border-cyan-400/25 ${className}`}
+    <motion.div
+      initial={{ opacity: 0, y: 22 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={`border border-[#d4d4cd] bg-white transition-colors duration-200 hover:border-[#111318] dark:border-[#262e3d] dark:bg-[#0f1218] dark:hover:border-cyan-400 ${className}`}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
