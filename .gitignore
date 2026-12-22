@@ -1,0 +1,17 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+*.log
+*.tsbuildinfo
+
+# Local env & secrets
+.env
+.env.local
+.env.*.local
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

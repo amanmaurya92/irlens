@@ -1,0 +1,56 @@
+[
+  {
+    "id": "const-fold-dce",
+    "title": "Constant Folding & Dead Branch",
+    "category": "Optimization",
+    "language": "cpp",
+    "description": "Demonstrates constant propagation, dead branch elimination, and trivial dead-code removal across -O levels and SimpleOptPass.",
+    "source": "int compute(int x) {\n  const int scale = (3 + 5) * 2;\n  int unused = scale * 99;\n  (void)unused;\n  if (scale > 10) {\n    return x * scale + (42 - 42);\n  } else {\n    return x - 1;\n  }\n}",
+    "clangIr": "module attributes {cir.lang = #cir.lang<cpp>} {\n  cir.func @_Z7computei(%arg0: !s32i) -> !s32i {\n    %0 = cir.alloca !s32i, !cir.ptr<!s32i>, [\"x\", init]\n    %1 = cir.alloca !s32i, !cir.ptr<!s32i>, [\"scale\", init]\n    %2 = cir.alloca !s32i, !cir.ptr<!s32i>, [\"unused\", init]\n    cir.store %arg0, %0 : !s32i, !cir.ptr<!s32i>\n    %3 = cir.const #cir.int<16> : !s32i\n    cir.store %3, %1 : !s32i, !cir.ptr<!s32i>\n    %4 = cir.load %1 : !cir.ptr<!s32i>, !s32i\n    %5 = cir.const #cir.int<99> : !s32i\n    %6 = cir.binop(mul, %4, %5) : !s32i\n    cir.store %6, %2 : !s32i, !cir.ptr<!s32i>\n    cir.scope {\n      %7 = cir.load %1 : !cir.ptr<!s32i>, !s32i\n      %8 = cir.const #cir.int<10> : !s32i\n      %9 = cir.cmp(gt, %7, %8) : !s32i, !cir.bool\n      cir.if %9 {\n        %10 = cir.load %0 : !cir.ptr<!s32i>, !s32i\n        %11 = cir.binop(mul, %10, %7) : !s32i\n        cir.return %11 : !s32i\n      } else {\n        %12 = cir.load %0 : !cir.ptr<!s32i>, !s32i\n        %13 = cir.const #cir.int<1> : !s32i\n        %14 = cir.binop(sub, %12, %13) : !s32i\n        cir.return %14 : !s32i\n      }\n    }\n  }\n}"
+  },
+  {
+    "id": "add-lea",
+    "title": "Add & LEA Strength Reduction",
+    "category": "Codegen",
+    "language": "cpp",
+    "description": "Classic compiler explorer example showing how x86-64 folds addition into a single lea instruction while AArch64 emits add.",
+    "source": "int add(int a, int b) {\n  return a + b;\n}\n\nint affine(int x) {\n  return x * 5 + 3;\n}",
+    "clangIr": "module attributes {cir.lang = #cir.lang<cpp>} {\n  cir.func @_Z3addii(%arg0: !s32i, %arg1: !s32i) -> !s32i {\n    %0 = cir.alloca !s32i, !cir.ptr<!s32i>, [\"a\", init]\n    %1 = cir.alloca !s32i, !cir.ptr<!s32i>, [\"b\", init]\n    cir.store %arg0, %0 : !s32i, !cir.ptr<!s32i>\n    cir.store %arg1, %1 : !s32i, !cir.ptr<!s32i>\n    %2 = cir.load %0 : !cir.ptr<!s32i>, !s32i\n    %3 = cir.load %1 : !cir.ptr<!s32i>, !s32i\n    %4 = cir.binop(add, %2, %3) : !s32i\n    cir.return %4 : !s32i\n  }\n  cir.func @_Z6affinei(%arg0: !s32i) -> !s32i {\n    %0 = cir.alloca !s32i, !cir.ptr<!s32i>, [\"x\", init]\n    cir.store %arg0, %0 : !s32i, !cir.ptr<!s32i>\n    %1 = cir.load %0 : !cir.ptr<!s32i>, !s32i\n    %2 = cir.const #cir.int<5> : !s32i\n    %3 = cir.binop(mul, %1, %2) : !s32i\n    %4 = cir.const #cir.int<3> : !s32i\n    %5 = cir.binop(add, %3, %4) : !s32i\n    cir.return %5 : !s32i\n  }\n}"
+  },
+  {
+    "id": "loop-sum",
+    "title": "Array Sum & Auto-Vectorization",
+    "category": "Loops",
+    "language": "cpp",
+    "description": "Compares scalar -O0 loops against mem2reg, loop unrolling, and SIMD vectorization at -O2/-O3.",
+    "source": "int sum_array(const int* data, int n) {\n  int total = 0;\n  for (int i = 0; i < n; ++i) {\n    total += data[i];\n  }\n  return total;\n}",
+    "clangIr": "module attributes {cir.lang = #cir.lang<cpp>} {\n  cir.func @_Z9sum_arrayPKii(%arg0: !cir.ptr<!s32i>, %arg1: !s32i) -> !s32i {\n    %total = cir.alloca !s32i, !cir.ptr<!s32i>, [\"total\", init]\n    %i = cir.alloca !s32i, !cir.ptr<!s32i>, [\"i\", init]\n    %zero = cir.const #cir.int<0> : !s32i\n    cir.store %zero, %total : !s32i, !cir.ptr<!s32i>\n    cir.scope {\n      cir.store %zero, %i : !s32i, !cir.ptr<!s32i>\n      cir.for : cond {\n        %iv = cir.load %i : !cir.ptr<!s32i>, !s32i\n        %c = cir.cmp(lt, %iv, %arg1) : !s32i, !cir.bool\n        cir.condition(%c)\n      } body {\n        %iv = cir.load %i : !cir.ptr<!s32i>, !s32i\n        %ptr = cir.ptr_stride(%arg0, %iv) : (!cir.ptr<!s32i>, !s32i) -> !cir.ptr<!s32i>\n        %v = cir.load %ptr : !cir.ptr<!s32i>, !s32i\n        %t = cir.load %total : !cir.ptr<!s32i>, !s32i\n        %sum = cir.binop(add, %t, %v) : !s32i\n        cir.store %sum, %total : !s32i, !cir.ptr<!s32i>\n        cir.yield\n      } step {\n        %iv = cir.load %i : !cir.ptr<!s32i>, !s32i\n        %next = cir.unary(inc, %iv) : !s32i\n        cir.store %next, %i : !s32i, !cir.ptr<!s32i>\n        cir.yield\n      }\n    }\n    %ret = cir.load %total : !cir.ptr<!s32i>, !s32i\n    cir.return %ret : !s32i\n  }\n}"
+  },
+  {
+    "id": "bit-popcount",
+    "title": "Bit Twiddling (Kernighan Popcount)",
+    "category": "Idioms",
+    "language": "cpp",
+    "description": "Shows LLVM idiom recognition transforming a manual bit-clearing loop into hardware popcount semantics.",
+    "source": "int popcount_kernighan(unsigned int x) {\n  int count = 0;\n  while (x != 0) {\n    x &= (x - 1);\n    ++count;\n  }\n  return count;\n}",
+    "clangIr": "module attributes {cir.lang = #cir.lang<cpp>} {\n  cir.func @_Z18popcount_kernighanj(%arg0: !u32i) -> !s32i {\n    %x = cir.alloca !u32i, !cir.ptr<!u32i>, [\"x\", init]\n    %count = cir.alloca !s32i, !cir.ptr<!s32i>, [\"count\", init]\n    cir.store %arg0, %x : !u32i, !cir.ptr<!u32i>\n    %0 = cir.const #cir.int<0> : !s32i\n    cir.store %0, %count : !s32i, !cir.ptr<!s32i>\n    cir.while {\n      %xv = cir.load %x : !cir.ptr<!u32i>, !u32i\n      %nz = cir.cmp(ne, %xv, %0) : !u32i, !cir.bool\n      cir.condition(%nz)\n    } do {\n      %xv = cir.load %x : !cir.ptr<!u32i>, !u32i\n      %m1 = cir.binop(sub, %xv, 1) : !u32i\n      %next = cir.binop(and, %xv, %m1) : !u32i\n      cir.store %next, %x : !u32i, !cir.ptr<!u32i>\n      %c = cir.load %count : !cir.ptr<!s32i>, !s32i\n      %cn = cir.unary(inc, %c) : !s32i\n      cir.store %cn, %count : !s32i, !cir.ptr<!s32i>\n      cir.yield\n    }\n    %res = cir.load %count : !cir.ptr<!s32i>, !s32i\n    cir.return %res : !s32i\n  }\n}"
+  },
+  {
+    "id": "branchless-clamp",
+    "title": "Branchless Clamp (Select / CMOV)",
+    "category": "CFG",
+    "language": "cpp",
+    "description": "Illustrates if-conversion turning nested branches into LLVM `select` instructions and conditional moves.",
+    "source": "int clamp_val(int x, int lo, int hi) {\n  if (x < lo) {\n    return lo;\n  }\n  if (x > hi) {\n    return hi;\n  }\n  return x;\n}",
+    "clangIr": "module attributes {cir.lang = #cir.lang<cpp>} {\n  cir.func @_Z9clamp_valiii(%x: !s32i, %lo: !s32i, %hi: !s32i) -> !s32i {\n    %c1 = cir.cmp(lt, %x, %lo) : !s32i, !cir.bool\n    cir.if %c1 {\n      cir.return %lo : !s32i\n    }\n    %c2 = cir.cmp(gt, %x, %hi) : !s32i, !cir.bool\n    cir.if %c2 {\n      cir.return %hi : !s32i\n    }\n    cir.return %x : !s32i\n  }\n}"
+  },
+  {
+    "id": "matrix-row-sum",
+    "title": "Matrix Row Dot Product",
+    "category": "Memory",
+    "language": "cpp",
+    "description": "Demonstrates pointer stride addressing, GEP lowering, and invariant hoisting over contiguous rows.",
+    "source": "int row_dot(const int* row, const int* weights, int cols) {\n  int acc = 0;\n  for (int c = 0; c < cols; ++c) {\n    acc += row[c] * weights[c];\n  }\n  return acc;\n}",
+    "clangIr": "module attributes {cir.lang = #cir.lang<cpp>} {\n  cir.func @_Z7row_dotPKiS0_i(%row: !cir.ptr<!s32i>, %w: !cir.ptr<!s32i>, %cols: !s32i) -> !s32i {\n    %acc = cir.alloca !s32i, !cir.ptr<!s32i>, [\"acc\", init]\n    %0 = cir.const #cir.int<0> : !s32i\n    cir.store %0, %acc : !s32i, !cir.ptr<!s32i>\n    cir.for : cond {\n      %c = cir.cmp(lt, %idx, %cols) : !s32i, !cir.bool\n      cir.condition(%c)\n    } body {\n      %rp = cir.ptr_stride(%row, %idx) : (!cir.ptr<!s32i>, !s32i) -> !cir.ptr<!s32i>\n      %wp = cir.ptr_stride(%w, %idx) : (!cir.ptr<!s32i>, !s32i) -> !cir.ptr<!s32i>\n      %prod = cir.binop(mul, %rv, %wv) : !s32i\n      %next = cir.binop(add, %accv, %prod) : !s32i\n      cir.store %next, %acc : !s32i, !cir.ptr<!s32i>\n      cir.yield\n    } step {\n      cir.yield\n    }\n    %res = cir.load %acc : !cir.ptr<!s32i>, !s32i\n    cir.return %res : !s32i\n  }\n}"
+  }
+]

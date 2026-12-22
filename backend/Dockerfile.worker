@@ -1,0 +1,14 @@
+# Minimal read-only, non-root compile worker image for isolated clang execution
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    clang-18 \
+    llvm-18-tools \
+    && ln -s /usr/bin/clang-18 /usr/bin/clang \
+    && ln -s /usr/bin/clang++-18 /usr/bin/clang++ \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /usr/sbin/nologin worker
+
+USER worker
+WORKDIR /tmp
+ENTRYPOINT ["clang++"]

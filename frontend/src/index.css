@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+/* Custom Monaco line-mapping highlight decorations */
+.irlens-highlight-source {
+  background-color: rgba(34, 211, 238, 0.14) !important;
+  border-left: 3px solid #22d3ee !important;
+}
+
+.irlens-highlight-ir {
+  background-color: rgba(52, 211, 153, 0.14) !important;
+  border-left: 3px solid #34d399 !important;
+}
+
+.irlens-highlight-asm {
+  background-color: rgba(167, 139, 250, 0.16) !important;
+  border-left: 3px solid #a78bfa !important;
+}
+
+/* Sleek dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0f17;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #243044;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
