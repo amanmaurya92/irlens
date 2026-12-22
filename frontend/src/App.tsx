@@ -255,7 +255,7 @@ export default function App() {
 
   return (
     <>
-      <CustomCursor />
+      <CustomCursor theme={theme} />
       <AnimatePresence mode="wait">
         {view === "landing" ? (
           <motion.div

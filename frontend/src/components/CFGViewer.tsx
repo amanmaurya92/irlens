@@ -3,6 +3,7 @@ import type { CFGFunction } from "../types";
 
 interface CFGViewerProps {
   functions: CFGFunction[];
+  theme?: "light" | "dark";
 }
 
 interface NodePos {
@@ -22,9 +23,10 @@ const HEADER_H = 26;
 const PAD_X = 48;
 const PAD_Y = 56;
 
-export function CFGViewer({ functions }: CFGViewerProps) {
+export function CFGViewer({ functions, theme = "light" }: CFGViewerProps) {
   const [selectedFnIdx, setSelectedFnIdx] = useState(0);
   const [activeBlock, setActiveBlock] = useState<string | null>(null);
+  const isDark = theme === "dark";
 
   const fn = functions[selectedFnIdx] ?? functions[0];
 
@@ -33,7 +35,6 @@ export function CFGViewer({ functions }: CFGViewerProps) {
       return { nodes: [] as NodePos[], edges: [] as { from: NodePos; to: NodePos }[], w: 400, h: 200 };
     }
 
-    // BFS level assignment from entry block
     const blockMap = new Map(fn.blocks.map((b) => [b.id, b]));
     const levels = new Map<string, number>();
     const queue: string[] = [fn.blocks[0].id];
@@ -52,7 +53,6 @@ export function CFGViewer({ functions }: CFGViewerProps) {
       }
     }
 
-    // Unreachable blocks get placed after deepest reachable level
     let maxLvl = Math.max(0, ...Array.from(levels.values()));
     for (const b of fn.blocks) {
       if (!levels.has(b.id)) {
@@ -117,22 +117,25 @@ export function CFGViewer({ functions }: CFGViewerProps) {
 
   if (!fn) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-slate-400">
+      <div className="flex h-full items-center justify-center text-sm text-neutral-500 dark:text-slate-400">
         No functions found in LLVM IR to render a CFG.
       </div>
     );
   }
 
+  const edgeColor = isDark ? "#38bdf8" : "#0e7490";
+  const loopColor = isDark ? "#f59e0b" : "#b45309";
+
   return (
-    <div className="flex h-full flex-col bg-surface-950">
-      <div className="flex items-center justify-between border-b border-surface-700 bg-surface-900/70 px-3 py-1.5 text-xs">
+    <div className="flex h-full flex-col bg-[#fafaf8] dark:bg-[#090b0f]">
+      <div className="flex items-center justify-between border-b border-[#d4d4cd] bg-[#f6f6f3] px-3 py-1.5 text-xs dark:border-[#262e3d] dark:bg-[#0f1218]">
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Function:</span>
+          <span className="text-neutral-600 dark:text-slate-400">Function:</span>
           {functions.length > 1 ? (
             <select
               value={selectedFnIdx}
               onChange={(e) => setSelectedFnIdx(Number(e.target.value))}
-              className="rounded border border-surface-700 bg-surface-850 px-2 py-0.5 font-mono text-xs text-cyan-300"
+              className="border border-[#d4d4cd] bg-white px-2 py-0.5 font-mono text-xs text-[#0e7490] dark:border-[#262e3d] dark:bg-[#151922] dark:text-cyan-300"
             >
               {functions.map((f, idx) => (
                 <option key={f.name} value={idx}>
@@ -141,10 +144,10 @@ export function CFGViewer({ functions }: CFGViewerProps) {
               ))}
             </select>
           ) : (
-            <span className="font-mono text-cyan-300">@{fn.name}</span>
+            <span className="font-mono text-[#0e7490] dark:text-cyan-300">@{fn.name}</span>
           )}
         </div>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-neutral-500 dark:text-slate-500">
           {fn.blocks.length} basic block{fn.blocks.length === 1 ? "" : "s"} · {layout.edges.length} edge
           {layout.edges.length === 1 ? "" : "s"}
         </span>
@@ -166,7 +169,7 @@ export function CFGViewer({ functions }: CFGViewerProps) {
               refY="3"
               orient="auto"
             >
-              <path d="M0,0 L0,6 L8,3 z" fill="#38bdf8" />
+              <path d="M0,0 L0,6 L8,3 z" fill={edgeColor} />
             </marker>
             <marker
               id="cfg-arrow-loop"
@@ -176,7 +179,7 @@ export function CFGViewer({ functions }: CFGViewerProps) {
               refY="3"
               orient="auto"
             >
-              <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b" />
+              <path d="M0,0 L0,6 L8,3 z" fill={loopColor} />
             </marker>
           </defs>
 
@@ -194,11 +197,11 @@ export function CFGViewer({ functions }: CFGViewerProps) {
                   key={`${e.from.id}-${e.to.id}-${i}`}
                   d={`M ${x1} ${y1} C ${bulge} ${y1}, ${bulge} ${y2}, ${x2} ${y2}`}
                   fill="none"
-                  stroke="#f59e0b"
+                  stroke={loopColor}
                   strokeWidth="1.6"
                   strokeDasharray="4 3"
                   markerEnd="url(#cfg-arrow-loop)"
-                  opacity={0.85}
+                  opacity={0.9}
                 />
               );
             }
@@ -212,17 +215,35 @@ export function CFGViewer({ functions }: CFGViewerProps) {
                 key={`${e.from.id}-${e.to.id}-${i}`}
                 d={`M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`}
                 fill="none"
-                stroke="#38bdf8"
+                stroke={edgeColor}
                 strokeWidth="1.6"
                 markerEnd="url(#cfg-arrow)"
-                opacity={0.75}
+                opacity={0.85}
               />
             );
           })}
 
-          {/* Nodes */}
+          {/* Sharp Nodes (0px radius) */}
           {layout.nodes.map((node) => {
             const selected = activeBlock === node.id;
+            const nodeBg = isDark ? "#0f1218" : "#ffffff";
+            const nodeBorder = selected
+              ? isDark
+                ? "#22d3ee"
+                : "#0e7490"
+              : isDark
+                ? "#262e3d"
+                : "#bdbdb4";
+            const headerBg = selected
+              ? isDark
+                ? "#083344"
+                : "#e0f2fe"
+              : isDark
+                ? "#151922"
+                : "#f0f0eb";
+            const labelColor = isDark ? "#67e8f9" : "#0e7490";
+            const instColor = isDark ? "#cbd5e1" : "#1f2937";
+
             return (
               <g
                 key={node.id}
@@ -233,27 +254,24 @@ export function CFGViewer({ functions }: CFGViewerProps) {
                 <rect
                   width={node.width}
                   height={node.height}
-                  rx={8}
-                  fill="#0f172a"
-                  stroke={selected ? "#22d3ee" : "#243247"}
+                  rx={0}
+                  fill={nodeBg}
+                  stroke={nodeBorder}
                   strokeWidth={selected ? 2 : 1.2}
                 />
                 <rect
                   width={node.width}
                   height={HEADER_H}
-                  rx={8}
-                  fill={selected ? "#083344" : "#162033"}
-                />
-                <rect
-                  y={HEADER_H - 8}
-                  width={node.width}
-                  height={8}
-                  fill={selected ? "#083344" : "#162033"}
+                  rx={0}
+                  fill={headerBg}
+                  stroke={nodeBorder}
+                  strokeWidth={1}
                 />
                 <text
                   x={10}
                   y={17}
-                  className="fill-cyan-300 font-mono text-[11px] font-semibold"
+                  fill={labelColor}
+                  className="font-mono text-[11px] font-semibold"
                 >
                   %{node.label}:
                 </text>
@@ -262,7 +280,8 @@ export function CFGViewer({ functions }: CFGViewerProps) {
                     key={idx}
                     x={10}
                     y={HEADER_H + 14 + idx * LINE_H}
-                    className="fill-slate-300 font-mono text-[10px]"
+                    fill={instColor}
+                    className="font-mono text-[10px]"
                   >
                     {inst.length > 36 ? `${inst.slice(0, 35)}…` : inst}
                   </text>

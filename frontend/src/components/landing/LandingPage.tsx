@@ -17,6 +17,7 @@ import {
 import { PRESETS, presetBundle } from "../../services/demoEngine";
 import { BentoFeatures } from "./BentoFeatures";
 import { HeroPreview } from "./HeroPreview";
+import { PassTicker } from "./PassTicker";
 import { PipelineSection } from "./PipelineSection";
 import { SpotlightCard } from "./SpotlightCard";
 
@@ -204,6 +205,9 @@ export function LandingPage({ onOpenPlayground, theme, onToggleTheme }: LandingP
           {/* Interactive Floating Compiler Preview with Scroll Parallax */}
           <HeroPreview onLaunchPreset={(id) => onOpenPlayground(id)} />
         </section>
+
+        {/* Scroll-linked LLVM Pass Ticker */}
+        <PassTicker />
 
         {/* 4-Stage Pipeline */}
         <PipelineSection />

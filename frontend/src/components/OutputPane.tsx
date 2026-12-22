@@ -155,7 +155,7 @@ export function OutputPane({
             </div>
           </div>
         ) : activeTab === "cfg" ? (
-          <CFGViewer functions={result.cfg} />
+          <CFGViewer functions={result.cfg} theme={theme} />
         ) : (
           <div className="h-full overflow-auto p-4">
             {result.diagnostics.length === 0 ? (
