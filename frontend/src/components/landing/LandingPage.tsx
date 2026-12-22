@@ -15,10 +15,12 @@ import {
   Moon,
 } from "lucide-react";
 import { PRESETS, presetBundle } from "../../services/demoEngine";
+import { AnimatedMetric } from "./AnimatedMetric";
 import { BentoFeatures } from "./BentoFeatures";
 import { HeroPreview } from "./HeroPreview";
 import { PassTicker } from "./PassTicker";
 import { PipelineSection } from "./PipelineSection";
+import { SectionIndexRail } from "./SectionIndexRail";
 import { SpotlightCard } from "./SpotlightCard";
 
 interface LandingPageProps {
@@ -59,6 +61,9 @@ export function LandingPage({ onOpenPlayground, theme, onToggleTheme }: LandingP
 
       {/* Crisp architectural line grid background */}
       <div className="pointer-events-none fixed inset-0 z-0 bg-arch-grid opacity-80" />
+
+      {/* Experimental Scroll-Spy Section Index Rail */}
+      <SectionIndexRail />
 
       {/* Sticky Flat Navbar */}
       <header className="sticky top-0 z-40 border-b border-[#d4d4cd] bg-[#f6f6f3]/90 backdrop-blur-md dark:border-[#262e3d] dark:bg-[#090b0f]/90">
@@ -137,10 +142,10 @@ export function LandingPage({ onOpenPlayground, theme, onToggleTheme }: LandingP
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.05] tracking-tight text-[#111318] dark:text-white sm:text-6xl lg:text-7xl"
+            className="mx-auto mt-6 max-w-4xl text-balance text-4xl font-bold leading-[1.06] tracking-tight text-[#111318] dark:text-white sm:text-6xl lg:text-7xl"
           >
             See every instruction{" "}
-            <span className="underline decoration-[#0e7490] decoration-4 underline-offset-8 dark:decoration-cyan-400">
+            <span className="inline-block bg-[#111318] px-3 py-0.5 text-white dark:bg-cyan-400 dark:text-[#090b0f]">
               your compiler thinks.
             </span>
           </motion.h1>
@@ -181,23 +186,37 @@ export function LandingPage({ onOpenPlayground, theme, onToggleTheme }: LandingP
             </a>
           </motion.div>
 
-          {/* Key Stats Ribbon */}
+          {/* Key Stats Ribbon with Scroll Count-Up */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.55, delay: 0.3 }}
-            className="mx-auto mt-12 flex max-w-2xl flex-wrap items-center justify-center gap-x-10 gap-y-4 border-y border-[#d4d4cd] py-4 font-mono text-xs text-neutral-600 dark:border-[#262e3d] dark:text-slate-400"
+            className="mx-auto mt-12 flex max-w-2xl flex-wrap items-center justify-center gap-x-10 gap-y-4 border-y border-[#111318]/25 bg-white px-6 py-4 font-mono text-xs text-neutral-600 dark:border-[#262e3d] dark:bg-[#0f1218] dark:text-slate-400"
           >
             <div>
-              <span className="text-base font-bold text-[#111318] dark:text-white">96</span>{" "}
+              <AnimatedMetric
+                value={96}
+                className="text-base font-bold text-[#111318] dark:text-white"
+              />{" "}
               <span>real clang snapshots</span>
             </div>
             <div>
-              <span className="text-base font-bold text-[#047857] dark:text-emerald-300">-87.1%</span>{" "}
+              <AnimatedMetric
+                value={87.1}
+                decimals={1}
+                prefix="-"
+                suffix="%"
+                className="text-base font-bold text-[#047857] dark:text-emerald-300"
+              />{" "}
               <span>peak IR reduction</span>
             </div>
             <div>
-              <span className="text-base font-bold text-[#0e7490] dark:text-cyan-300">0.24 ms</span>{" "}
+              <AnimatedMetric
+                value={0.24}
+                decimals={2}
+                suffix=" ms"
+                className="text-base font-bold text-[#0e7490] dark:text-cyan-300"
+              />{" "}
               <span>LRU cache p50</span>
             </div>
           </motion.div>
