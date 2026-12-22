@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { CodeEditor } from "./components/CodeEditor";
 import { CustomCursor } from "./components/CustomCursor";
 import { Header } from "./components/Header";
@@ -254,8 +254,8 @@ export default function App() {
   };
 
   return (
-    <>
-      <CustomCursor />
+    <MotionConfig reducedMotion="user">
+      <CustomCursor theme={theme} />
       <AnimatePresence mode="wait">
         {view === "landing" ? (
           <motion.div
@@ -357,6 +357,6 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   );
 }
